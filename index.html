@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>이차함수 그래프그리기 - 형성평가</title>
+<style>
+/* =========================================================
+   0. 전역 설정 : 스크롤 없이 한 화면(태블릿 가로 기준)에 표시
+   ========================================================= */
+:root{
+  --bg:#fff3f8;              /* 연한 핑크 배경 */
+  --panel:#ffffff;           /* 패널(카드) 배경 */
+  --pink-1:#ffe3ef;          /* 아주 연한 핑크 */
+  --pink-2:#ffc2dd;          /* 연한 핑크 */
+  --pink-3:#ff85b6;          /* 진한 핑크(포인트) */
+  --pink-dark:#d94a86;       /* 강조 텍스트/보더 */
+  --text:#4a2c3d;            /* 기본 글자색 */
+  --green:#2fae72;           /* 정답 색 */
+  --green-bg:#e6f8ee;
+  --red:#e0466f;             /* 오답 색 */
+  --red-bg:#fdeaf0;
+  --gray:#c9b6c2;
+  --axis:#b23a72;
+  --grid:#ffd7ea;
+}
+*{box-sizing:border-box;}
+html,body{
+  margin:0; padding:0; width:100%; height:100%;
+  overflow:hidden;                     /* 스크롤 금지 */
+  background:var(--bg);
+  font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+  color:var(--text);
+  font-size:clamp(14px,1.5vw,19px);
+  -webkit-tap-highlight-color:transparent;
+  user-select:none;
+}
+button{font-family:inherit;}
+input{font-family:inherit;}
+
+/* 화면 전환용 컨테이너 : 항상 화면 전체를 채움 */
+.screen{
+  position:fixed; inset:0;
+  display:none;
+  flex-direction:column;
+  height:100vh; width:100vw;
+}
+.screen.active{display:flex;}
+
+/* =========================================================
+   1. 시작 화면
+   ========================================================= */
+#screen-start{
+  align-items:center; justify-content:center;
+  background:linear-gradient(160deg,var(--bg) 0%, var(--pink-1) 100%);
+}
+.start-card{
+  background:var(--panel);
+  border-radius:28px;
+  padding:clamp(28px,4vh,48px) clamp(32px,5vw,60px);
+  box-shadow:0 12px 30px rgba(217,74,134,.18);
+  width:min(560px,88vw);
+  text-align:center;
+  border:3px solid var(--pink-2);
+}
+.start-card h1{
+  font-size:clamp(24px,3.2vw,36px);
+  color:var(--pink-dark);
+  margin:0 0 6px;
+  letter-spacing:1px;
+}
+.start-card .subtitle{
+  font-size:clamp(13px,1.6vw,16px);
+  color:var(--gray);
+  margin-bottom:22px;
+}
+.start-card .deco-parabola{
+  font-size:clamp(30px,4vw,42px);
+  margin-bottom:6px;
+}
+.field{ text-align:left; margin-bottom:16px; }
+.field label{ font-weight:700; font-size:0.95em; display:block; margin-bottom:6px; color:var(--pink-dark);}
+.field input{
+  width:100%; padding:13px 16px; font-size:1.15rem;
+  border:2px solid var(--pink-2); border-radius:14px; outline:none;
+  background:#fffafc;
+}
+.field input:focus{border-color:var(--pink-3);}
+#start-error{ color:var(--red); font-weight:700; font-size:0.9em; min-height:1.4em; margin-bottom:6px;}
+.btn-start{
+  margin-top:8px; width:100%;
+  background:var(--pink-3); color:#fff; border:none;
+  padding:16px; border-radius:16px; font-size:1.25rem; font-weight:800;
+  cursor:pointer; box-shadow:0 6px 14px rgba(255,133,182,.45);
+  letter-spacing:1px;
+}
+.btn-start:active{ transform:scale(.97); }
+
+/* =========================================================
+   2. 퀴즈(평가) 화면
+   ========================================================= */
+#screen-quiz{ background:var(--bg); }
+
+.quiz-header{
+  flex:0 0 auto;
+  display:flex; align-items:center; justify-content:space-between;
+  gap:10px; flex-wrap:wrap;
+  background:var(--pink-2);
+  padding:10px clamp(14px,2vw,26px);
+  border-bottom:3px solid var(--pink-3);
+}
+.qh-title{ font-weight:800; font-size:clamp(14px,1.7vw,20px); color:var(--pink-dark); white-space:nowrap;}
+.qh-group{ display:flex; align-items:center; gap:14px; flex-wrap:wrap; font-weight:700; font-size:clamp(12px,1.3vw,15px);}
+.qh-badge{
+  background:#fff; border-radius:999px; padding:6px 14px;
+  border:2px solid var(--pink-3); color:var(--pink-dark);
+}
+.progress-wrap{ display:flex; align-items:center; gap:8px;}
+.progress-outer{
+  width:clamp(110px,16vw,220px); height:14px; background:#fff;
+  border-radius:8px; overflow:hidden; border:2px solid var(--pink-3);
+}
+.progress-inner{ height:100%; width:0%; background:var(--pink-dark); transition:width .35s ease;}
+.qh-student{ font-size:clamp(11px,1.2vw,13px); color:var(--pink-dark); font-weight:700;}
+
+.quiz-main{
+  flex:1; display:flex; gap:16px; min-height:0;
+  padding:14px clamp(14px,2vw,26px);
+}
+
+/* 왼쪽 : 문제/조작 패널 */
+.left-panel{
+  flex:0 0 40%;
+  display:flex; flex-direction:column; gap:10px;
+  min-width:0; min-height:0;
+}
+.panel-box{
+  background:var(--panel); border-radius:18px; padding:14px 18px;
+  box-shadow:0 4px 12px rgba(217,74,134,.10);
+  border:2px solid var(--pink-1);
+}
+.stage-label{
+  display:inline-block; background:var(--pink-3); color:#fff; font-weight:800;
+  border-radius:999px; padding:4px 14px; font-size:0.85em; margin-bottom:8px;
+}
+#formula-display{
+  font-size:clamp(26px,4vw,42px); font-weight:800; color:var(--pink-dark);
+  text-align:center; letter-spacing:1px; margin:6px 0 4px;
+  font-family:"Cambria Math","Times New Roman",serif;
+}
+#instruction-text{
+  font-size:clamp(13px,1.4vw,15.5px); line-height:1.5; color:var(--text);
+  margin:0;
+}
+.controls-box{ flex:1; overflow:auto; display:flex; flex-direction:column; gap:12px; }
+.control-row{ display:flex; flex-direction:column; gap:8px; }
+.control-row .row-title{ font-weight:800; color:var(--pink-dark); font-size:0.95em;}
+.dir-group{ display:flex; gap:8px; flex-wrap:wrap;}
+.dir-group input{ display:none; }
+.dir-group label{
+  display:inline-flex; align-items:center; justify-content:center;
+  padding:12px 18px; border-radius:14px; border:2.5px solid var(--pink-3);
+  color:var(--pink-dark); font-weight:800; cursor:pointer; font-size:1.02rem;
+  min-width:76px; background:#fff;
+}
+.dir-group input:checked + label{ background:var(--pink-3); color:#fff; }
+.amount-row{ display:flex; align-items:center; gap:10px; }
+.amount-row input[type=number]{
+  width:90px; padding:11px 10px; font-size:1.15rem; text-align:center;
+  border:2.5px solid var(--pink-2); border-radius:12px; outline:none;
+}
+.amount-row input[type=number]:focus{ border-color:var(--pink-3); }
+.amount-unit{ font-weight:700; color:var(--gray); }
+
+.btn{
+  border:none; border-radius:14px; padding:13px 18px;
+  font-size:1.05rem; font-weight:800; cursor:pointer;
+  touch-action:manipulation;
+}
+.btn-primary{ background:var(--pink-3); color:#fff; box-shadow:0 5px 12px rgba(255,133,182,.4);}
+.btn-primary:active{ transform:scale(.97); }
+.btn-primary:disabled{ background:var(--gray); box-shadow:none; cursor:not-allowed; }
+.btn-secondary{ background:#fff; color:var(--pink-dark); border:2.5px solid var(--pink-3); }
+.btn-secondary:active{ transform:scale(.97); }
+.btn-row{ display:flex; gap:10px; flex-wrap:wrap; }
+
+.feedback-box{
+  display:none; border-radius:16px; padding:12px 16px; font-weight:800;
+  font-size:1.02rem; align-items:center; gap:10px;
+}
+.feedback-box.show{ display:flex; }
+.feedback-box.correct{ background:var(--green-bg); color:var(--green); }
+.feedback-box.wrong{ background:var(--red-bg); color:var(--red); }
+.feedback-icon{ font-size:1.5em; }
+.attempt-note{ font-size:0.8em; color:var(--gray); font-weight:700; }
+
+/* 오른쪽 : 좌표평면 캔버스 */
+.right-panel{
+  flex:1; display:flex; align-items:center; justify-content:center; min-width:0;
+}
+#canvas-container{
+  width:min(58vh,58vw,600px); height:min(58vh,58vw,600px);
+  background:#fffdfe; border-radius:22px;
+  box-shadow:0 10px 26px rgba(217,74,134,.20);
+  border:3px solid var(--pink-2);
+  position:relative;
+}
+#graphCanvas{ width:100%; height:100%; display:block; touch-action:none; border-radius:19px; }
+
+/* =========================================================
+   3. 결과 화면
+   ========================================================= */
+#screen-result{ background:var(--bg); overflow-y:auto; }
+.result-wrap{ padding:22px clamp(18px,4vw,60px); max-width:980px; margin:0 auto; width:100%; }
+.result-header{ text-align:center; margin-bottom:18px; }
+.result-header h1{ color:var(--pink-dark); font-size:clamp(22px,3vw,32px); margin:0 0 8px; }
+.score-card{
+  background:var(--panel); border-radius:22px; padding:22px; margin-bottom:20px;
+  box-shadow:0 6px 16px rgba(217,74,134,.15); border:2px solid var(--pink-1);
+  display:flex; justify-content:space-around; flex-wrap:wrap; gap:14px; text-align:center;
+}
+.score-item .num{ font-size:clamp(24px,3.4vw,38px); font-weight:800; color:var(--pink-dark); }
+.score-item .label{ font-size:0.85em; color:var(--gray); font-weight:700; }
+
+table.set-table{ width:100%; border-collapse:collapse; background:#fff; border-radius:14px; overflow:hidden; margin-bottom:24px; box-shadow:0 4px 10px rgba(217,74,134,.10);}
+table.set-table th, table.set-table td{ padding:10px 8px; text-align:center; font-size:0.92em; border-bottom:1px solid var(--pink-1); }
+table.set-table th{ background:var(--pink-2); color:var(--pink-dark); font-weight:800; }
+.o-mark{ color:var(--green); font-weight:800; font-size:1.2em; }
+.x-mark{ color:var(--red); font-weight:800; font-size:1.2em; }
+
+.notebook-title{ color:var(--pink-dark); font-size:clamp(18px,2.2vw,24px); margin:26px 0 12px; font-weight:800; }
+.note-card{
+  background:#fff; border-radius:16px; padding:16px 18px; margin-bottom:14px;
+  border:2px solid var(--red-bg); box-shadow:0 4px 10px rgba(217,74,134,.08);
+}
+.note-card h3{ margin:0 0 8px; color:var(--pink-dark); font-size:1.05em; }
+.note-grid{ display:flex; gap:16px; flex-wrap:wrap; align-items:flex-start; }
+.note-text{ flex:1; min-width:200px; font-size:0.92em; line-height:1.6; }
+.note-text b{ color:var(--pink-dark); }
+.note-images{ display:flex; gap:10px; flex-wrap:wrap; }
+.note-images figure{ margin:0; text-align:center; }
+.note-images img{ width:140px; height:140px; border:2px solid var(--pink-1); border-radius:10px; background:#fff; }
+.note-images figcaption{ font-size:0.75em; color:var(--gray); font-weight:700; margin-top:2px;}
+
+.result-actions{ display:flex; justify-content:center; gap:16px; margin:20px 0 30px; }
+
+@media print{
+  .no-print{ display:none !important; }
+  #screen-result{ position:static; height:auto; overflow:visible; }
+  body, html{ overflow:visible !important; background:#fff; }
+}
+</style>
+</head>
+<body>
+
+<!-- =========================================================
+     화면 1 : 시작 화면 (이름 / 학번 입력, 시작 버튼)
+     ========================================================= -->
+<div id="screen-start" class="screen active">
+  <div class="start-card">
+    <div class="deco-parabola">🌸📈🌸</div>
+    <h1>이차함수 그래프그리기</h1>
+    <div class="subtitle">중학교 3학년 수학 형성평가 · 총 10세트 (세트당 3단계, 총 30문항)</div>
+    <div class="field">
+      <label for="input-name">이름</label>
+      <input type="text" id="input-name" placeholder="이름을 입력하세요">
+    </div>
+    <div class="field">
+      <label for="input-sid">학번</label>
+      <input type="text" id="input-sid" placeholder="예) 30215">
+    </div>
+    <div id="start-error"></div>
+    <button class="btn-start" id="btn-start">평가 시작하기</button>
+  </div>
+</div>
+
+<!-- =========================================================
+     화면 2 : 퀴즈(평가) 화면
+     ========================================================= -->
+<div id="screen-quiz" class="screen">
+  <!-- 상단 정보 바 : 세트/단계/진행률/점수/정답수 -->
+  <div class="quiz-header">
+    <div class="qh-title">이차함수 그래프그리기</div>
+    <div class="qh-group">
+      <span class="qh-badge" id="qh-set">세트 1/10</span>
+      <span class="qh-badge" id="qh-stage">단계 1/3</span>
+      <div class="progress-wrap">
+        <span>진행률</span>
+        <div class="progress-outer"><div class="progress-inner" id="progress-inner"></div></div>
+      </div>
+      <span class="qh-badge" id="qh-score">현재 점수 0점</span>
+      <span class="qh-badge" id="qh-correct">정답 0/30</span>
+    </div>
+    <div class="qh-student" id="qh-student"></div>
+  </div>
+
+  <!-- 본문 : 좌측 문제/조작 패널 + 우측 좌표평면 -->
+  <div class="quiz-main">
+    <div class="left-panel">
+      <div class="panel-box">
+        <span class="stage-label" id="stage-label">1단계</span>
+        <div id="formula-display">y = ax²</div>
+        <p id="instruction-text"></p>
+      </div>
+
+      <div class="panel-box controls-box">
+        <!-- 1단계 조작 : 점 선택 -->
+        <div id="stage1-controls" class="control-row" style="display:none;">
+          <div class="row-title">좌표평면을 터치해서 점을 선택하세요.</div>
+          <div class="btn-row">
+            <button class="btn btn-secondary" id="btn-clear-points">🧹 점 지우기</button>
+            <button class="btn btn-primary" id="btn-check-stage1">✅ 그래프 확인</button>
+          </div>
+        </div>
+
+        <!-- 2단계 조작 : 방향 + 이동량 (가로 또는 세로 하나만) -->
+        <div id="stage2-controls" class="control-row" style="display:none;">
+          <div id="stage2-h" style="display:none;">
+            <div class="row-title">x축 방향 이동</div>
+            <div class="dir-group">
+              <input type="radio" name="dirH" id="dirH-left" value="좌"><label for="dirH-left">◀ 왼쪽</label>
+              <input type="radio" name="dirH" id="dirH-right" value="우"><label for="dirH-right">오른쪽 ▶</label>
+            </div>
+            <div class="amount-row" style="margin-top:8px;">
+              <input type="number" id="amountH" min="0" max="10" step="1" placeholder="0">
+              <span class="amount-unit">칸 이동</span>
+            </div>
+          </div>
+          <div id="stage2-v" style="display:none;">
+            <div class="row-title">y축 방향 이동</div>
+            <div class="dir-group">
+              <input type="radio" name="dirV" id="dirV-up" value="상"><label for="dirV-up">▲ 위</label>
+              <input type="radio" name="dirV" id="dirV-down" value="하"><label for="dirV-down">▼ 아래</label>
+            </div>
+            <div class="amount-row" style="margin-top:8px;">
+              <input type="number" id="amountV" min="0" max="10" step="1" placeholder="0">
+              <span class="amount-unit">칸 이동</span>
+            </div>
+          </div>
+          <div class="btn-row" style="margin-top:10px;">
+            <button class="btn btn-primary" id="btn-apply-stage2">✅ 적용 (제출)</button>
+          </div>
+        </div>
+
+        <!-- 3단계 조작 : x축 이동 + y축 이동 모두 입력 -->
+        <div id="stage3-controls" class="control-row" style="display:none;">
+          <div>
+            <div class="row-title">① x축 방향 이동</div>
+            <div class="dir-group">
+              <input type="radio" name="dirX" id="dirX-left" value="좌"><label for="dirX-left">◀ 왼쪽</label>
+              <input type="radio" name="dirX" id="dirX-right" value="우"><label for="dirX-right">오른쪽 ▶</label>
+            </div>
+            <div class="amount-row" style="margin-top:6px;">
+              <input type="number" id="amountX" min="0" max="10" step="1" placeholder="0">
+              <span class="amount-unit">칸</span>
+            </div>
+          </div>
+          <div style="margin-top:10px;">
+            <div class="row-title">② y축 방향 이동</div>
+            <div class="dir-group">
+              <input type="radio" name="dirY" id="dirY-up" value="상"><label for="dirY-up">▲ 위</label>
+              <input type="radio" name="dirY" id="dirY-down" value="하"><label for="dirY-down">▼ 아래</label>
+            </div>
+            <div class="amount-row" style="margin-top:6px;">
+              <input type="number" id="amountY" min="0" max="10" step="1" placeholder="0">
+              <span class="amount-unit">칸</span>
+            </div>
+          </div>
+          <div class="btn-row" style="margin-top:10px;">
+            <button class="btn btn-secondary" id="btn-apply-stage3">🔍 적용(미리보기 고정)</button>
+            <button class="btn btn-primary" id="btn-complete-stage3" disabled>🏁 완성(제출)</button>
+          </div>
+        </div>
+
+        <!-- 재도전 / 다음 버튼 -->
+        <div class="btn-row" id="flow-buttons" style="display:none;">
+          <button class="btn btn-secondary" id="btn-retry" style="display:none;">🔁 다시 시도</button>
+          <button class="btn btn-primary" id="btn-next" style="display:none;">다음 ▶</button>
+        </div>
+
+        <!-- 피드백 표시 영역 -->
+        <div class="feedback-box" id="feedback-box">
+          <span class="feedback-icon" id="feedback-icon">✅</span>
+          <span id="feedback-msg"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="right-panel">
+      <div id="canvas-container">
+        <canvas id="graphCanvas"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- =========================================================
+     화면 3 : 결과 화면
+     ========================================================= -->
+<div id="screen-result" class="screen">
+  <div class="result-wrap">
+    <div class="result-header">
+      <h1>🌸 형성평가 결과 🌸</h1>
+      <div id="result-student" style="font-weight:700;color:var(--pink-dark);"></div>
+    </div>
+
+    <div class="score-card">
+      <div class="score-item"><div class="num" id="res-score">0점</div><div class="label">총점 (100점 만점)</div></div>
+      <div class="score-item"><div class="num" id="res-correct">0/30</div><div class="label">정답 단계 수</div></div>
+      <div class="score-item"><div class="num" id="res-sets">0/10</div><div class="label">완전 정답 세트</div></div>
+    </div>
+
+    <table class="set-table" id="set-table">
+      <thead>
+        <tr><th>세트</th><th>식 (y=a(x-p)²+q)</th><th>1단계</th><th>2단계</th><th>3단계</th></tr>
+      </thead>
+      <tbody id="set-table-body"></tbody>
+    </table>
+
+    <div id="notebook-section">
+      <div class="notebook-title">📒 오답노트</div>
+      <div id="notebook-body"></div>
+    </div>
+
+    <div class="result-actions no-print">
+      <button class="btn btn-secondary" id="btn-print">🖨️ 결과 인쇄하기</button>
+      <button class="btn btn-primary" id="btn-restart">🔄 처음부터 다시 풀기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================================
+   전체 상태(State) 변수
+   ========================================================================= */
+let studentName = "";
+let studentId = "";
+let sets = [];              // 10세트의 {a,p,q,type2} 목록
+let currentSetIndex = 0;    // 0~9
+let currentStage = 1;       // 1~3
+let attempt = 1;            // 현재 단계에서의 시도 횟수 (1 또는 2)
+let selectedPoints = [];    // 1단계에서 학생이 선택한 점들 [{x,y}, ...]
+let stage3Applied = false;  // 3단계 "적용" 버튼을 눌렀는지 여부
+
+let results = [];           // 30개 단계 결과 기록
+let correctCount = 0;       // 정답으로 처리된 단계 수
+let completedCount = 0;     // 완료된(정답+오답) 단계 수
+
+/* 캔버스 관련 전역 값 */
+let canvas, ctx, CANVAS_SIZE = 600, SCALE = 30; // SCALE = CANVAS_SIZE / 20 (범위 -10~10)
+
+/* 색상 상수 */
+const COLOR_SELECT  = "#ff85b6"; // 학생이 선택한 점/그래프
+const COLOR_BASE    = "#c9b6c2"; // 기존(변형 전) 그래프 - 점선
+const COLOR_PREVIEW = "#d94a86"; // 실시간 미리보기 그래프
+const COLOR_CORRECT = "#2fae72"; // 정답 공개용 그래프
+
+/* =========================================================================
+   유틸 함수
+   ========================================================================= */
+
+// min~max 범위의 정수 난수
+function randInt(min, max){
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+// min~max 범위에서 0이 아닌 정수 난수
+function randNonZeroInt(min, max){
+  let v = 0;
+  while(v === 0){ v = randInt(min, max); }
+  return v;
+}
+
+// 이차함수 식을 y = a(x-p)² + q 형태의 문자열로 만들어주는 함수
+// includeP가 false면 (x-p)를 그냥 x로, includeQ가 false면 q항을 생략
+function formatQuadratic(a, p, q, includeP, includeQ){
+  const aStr = (a === 1) ? "" : (a === -1 ? "-" : String(a));
+  let xTerm;
+  if(includeP && p !== 0){
+    const sign = p > 0 ? "-" : "+";
+    xTerm = `(x${sign}${Math.abs(p)})²`;
+  } else {
+    xTerm = "x²";
+  }
+  let s = `y = ${aStr}${xTerm}`;
+  if(includeQ && q !== 0){
+    s += (q > 0 ? " + " : " - ") + Math.abs(q);
+  }
+  return s;
+}
+
+/* =========================================================================
+   문제(세트) 생성
+   ========================================================================= */
+function generateSets(){
+  sets = [];
+  for(let i = 0; i < 10; i++){
+    const a = randNonZeroInt(-3, 3);
+    const p = randInt(-5, 5);
+    const q = randInt(-5, 5);
+    // 2단계에서 다룰 이동 축을 결정 (p, q 중 0이 아닌 쪽을 우선 선택)
+    let type2;
+    if(p !== 0 && q !== 0){
+      type2 = Math.random() < 0.5 ? "h" : "v";
+    } else if(p !== 0){
+      type2 = "h";
+    } else if(q !== 0){
+      type2 = "v";
+    } else {
+      type2 = Math.random() < 0.5 ? "h" : "v"; // p=q=0 인 드문 경우
+    }
+    sets.push({ a, p, q, type2 });
+  }
+}
+
+/* =========================================================================
+   캔버스 설정 및 좌표 변환
+   ========================================================================= */
+function setupCanvas(){
+  const container = document.getElementById("canvas-container");
+  const rect = container.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  CANVAS_SIZE = rect.width;           // 논리적(CSS) 크기 - 좌표 계산에 사용
+  canvas.width  = Math.round(rect.width  * dpr);
+  canvas.height = Math.round(rect.height * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); // 고해상도 대응
+  SCALE = CANVAS_SIZE / 20;           // x,y 범위가 -10~10 이므로 전체 20칸
+  renderStage(); // 크기가 바뀌었으니 다시 그리기
+}
+
+// 수학 좌표(x,y) -> 캔버스 픽셀 좌표
+function toPx(x, y){
+  return {
+    px: CANVAS_SIZE/2 + x * SCALE,
+    py: CANVAS_SIZE/2 - y * SCALE
+  };
+}
+// 캔버스 픽셀 좌표 -> 수학 좌표로 변환 후 가장 가까운 정수 격자점으로 스냅
+function pxToSnappedMath(px, py){
+  const rawX = (px - CANVAS_SIZE/2) / SCALE;
+  const rawY = (CANVAS_SIZE/2 - py) / SCALE;
+  let x = Math.round(rawX);
+  let y = Math.round(rawY);
+  x = Math.max(-10, Math.min(10, x));
+  y = Math.max(-10, Math.min(10, y));
+  return { x, y };
+}
+
+/* =========================================================================
+   그리기 함수들
+   ========================================================================= */
+function clearCanvas(){
+  ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+}
+
+// 좌표평면 배경(모눈, 축, 원점, 눈금) 그리기
+function drawGrid(){
+  ctx.save();
+  // 1칸 단위 모눈
+  ctx.strokeStyle = "#ffd7ea";
+  ctx.lineWidth = 1;
+  for(let i = -10; i <= 10; i++){
+    const a1 = toPx(i, -10), a2 = toPx(i, 10);
+    ctx.beginPath(); ctx.moveTo(a1.px, a1.py); ctx.lineTo(a2.px, a2.py); ctx.stroke();
+    const b1 = toPx(-10, i), b2 = toPx(10, i);
+    ctx.beginPath(); ctx.moveTo(b1.px, b1.py); ctx.lineTo(b2.px, b2.py); ctx.stroke();
+  }
+  // x축, y축 (굵게)
+  ctx.strokeStyle = "#b23a72";
+  ctx.lineWidth = 2.5;
+  const xAxis1 = toPx(-10, 0), xAxis2 = toPx(10, 0);
+  ctx.beginPath(); ctx.moveTo(xAxis1.px, xAxis1.py); ctx.lineTo(xAxis2.px, xAxis2.py); ctx.stroke();
+  const yAxis1 = toPx(0, -10), yAxis2 = toPx(0, 10);
+  ctx.beginPath(); ctx.moveTo(yAxis1.px, yAxis1.py); ctx.lineTo(yAxis2.px, yAxis2.py); ctx.stroke();
+
+  // 눈금 라벨 (2칸마다 표시하여 태블릿에서도 겹치지 않게)
+  ctx.fillStyle = "#b23a72";
+  ctx.font = "11px sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "top";
+  for(let i = -10; i <= 10; i += 2){
+    if(i === 0) continue;
+    const p = toPx(i, 0);
+    ctx.fillText(String(i), p.px, p.py + 4);
+  }
+  ctx.textAlign = "right";
+  ctx.textBaseline = "middle";
+  for(let i = -10; i <= 10; i += 2){
+    if(i === 0) continue;
+    const p = toPx(0, i);
+    ctx.fillText(String(i), p.px - 6, p.py);
+  }
+  // 원점 O 표시
+  const origin = toPx(0, 0);
+  ctx.textAlign = "right";
+  ctx.textBaseline = "top";
+  ctx.font = "bold 13px sans-serif";
+  ctx.fillText("O", origin.px - 6, origin.py + 4);
+  // 축 이름
+  ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  ctx.fillText("x", xAxis2.px - 12, xAxis2.py - 10);
+  ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+  ctx.fillText("y", yAxis2.px, yAxis2.py + 12);
+  ctx.restore();
+}
+
+// 점 하나 그리기
+function drawPoint(x, y, color, radius = 8){
+  const {px, py} = toPx(x, y);
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(px, py, radius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+// 포물선 y = a(x-p)^2 + q 곡선 그리기 (캔버스 밖으로 나가는 부분은 자동으로 잘려서 보이지 않음)
+function drawCurve(a, p, q, color, dashed){
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 4;
+  ctx.setLineDash(dashed ? [9, 7] : []);
+  ctx.beginPath();
+  let first = true;
+  for(let xi = -10; xi <= 10; xi += 0.05){
+    const y = a * Math.pow(xi - p, 2) + q;
+    const {px, py} = toPx(xi, y);
+    if(first){ ctx.moveTo(px, py); first = false; } else { ctx.lineTo(px, py); }
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+// 일반형 이차곡선 y = A*x^2 + B*x + C 그리기 (학생이 고른 점들로 "피팅"한 곡선을 좌표평면 끝까지 부드럽게 그림)
+function drawGeneralCurve(A, B, C, color){
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 4;
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  let first = true;
+  for(let xi = -10; xi <= 10; xi += 0.05){
+    const y = A * xi * xi + B * xi + C;
+    const {px, py} = toPx(xi, y);
+    if(first){ ctx.moveTo(px, py); first = false; } else { ctx.lineTo(px, py); }
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+// 3x3 행렬의 행렬식 (Cramer's rule에 사용)
+function det3(m){
+  return m[0][0]*(m[1][1]*m[2][2]-m[1][2]*m[2][1])
+       - m[0][1]*(m[1][0]*m[2][2]-m[1][2]*m[2][0])
+       + m[0][2]*(m[1][0]*m[2][1]-m[1][1]*m[2][0]);
+}
+
+// 학생이 선택한 점들(3개 이상)을 지나는 이차함수 y=A*x^2+B*x+C를
+// 최소제곱법(정규방정식)으로 근사하여 계수를 계산. 점이 3개 미만이거나
+// 유일하게 결정되지 않으면(행렬식≈0) null을 반환.
+function fitQuadratic(points){
+  const n = points.length;
+  if(n < 3) return null;
+  let Sx=0, Sx2=0, Sx3=0, Sx4=0, Sy=0, Sxy=0, Sx2y=0;
+  points.forEach(pt => {
+    const x = pt.x, y = pt.y;
+    Sx += x; Sx2 += x*x; Sx3 += x*x*x; Sx4 += x*x*x*x;
+    Sy += y; Sxy += x*y; Sx2y += x*x*y;
+  });
+  const M = [
+    [Sx4, Sx3, Sx2],
+    [Sx3, Sx2, Sx],
+    [Sx2, Sx,  n]
+  ];
+  const R = [Sx2y, Sxy, Sy];
+  const D = det3(M);
+  if(Math.abs(D) < 1e-6) return null; // 점들로 곡선이 유일하게 정해지지 않는 경우
+  const MA = [[R[0],M[0][1],M[0][2]],[R[1],M[1][1],M[1][2]],[R[2],M[2][1],M[2][2]]];
+  const MB = [[M[0][0],R[0],M[0][2]],[M[1][0],R[1],M[1][2]],[M[2][0],R[2],M[2][2]]];
+  const MC = [[M[0][0],M[0][1],R[0]],[M[1][0],M[1][1],R[1]],[M[2][0],M[2][1],R[2]]];
+  return { A: det3(MA)/D, B: det3(MB)/D, C: det3(MC)/D };
+}
+
+/* 현재 단계 상태에 맞게 캔버스를 다시 그리는 통합 함수 */
+function renderStage(){
+  if(!ctx) return;
+  clearCanvas();
+  drawGrid();
+  const set = sets[currentSetIndex];
+
+  if(currentStage === 1){
+    // 점이 3개 이상이면 그 점들을 지나는 이차곡선을 피팅해서
+    // 좌표평면 끝까지 부드럽게 이어지는 "진짜 포물선"으로 그려줌
+    if(selectedPoints.length >= 3){
+      const fit = fitQuadratic(selectedPoints);
+      if(fit){
+        drawGeneralCurve(fit.A, fit.B, fit.C, COLOR_SELECT);
+      }
+    } else if(selectedPoints.length === 2){
+      // 점이 2개뿐이면 아직 포물선이 유일하게 정해지지 않으므로
+      // 안내용 점선으로만 살짝 연결해 보여줌 (곡선 아님을 표시)
+      ctx.save();
+      ctx.strokeStyle = COLOR_SELECT; ctx.lineWidth = 2;
+      ctx.setLineDash([4,5]);
+      const sorted = [...selectedPoints].sort((p1,p2)=>p1.x-p2.x);
+      ctx.beginPath();
+      sorted.forEach((pt,i)=>{
+        const {px,py} = toPx(pt.x, pt.y);
+        if(i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+      });
+      ctx.stroke();
+      ctx.restore();
+    }
+    // 선택한 점은 곡선 위에 항상 표시
+    selectedPoints.forEach(pt => drawPoint(pt.x, pt.y, COLOR_SELECT));
+  }
+  else if(currentStage === 2){
+    drawCurve(set.a, 0, 0, COLOR_BASE, true);         // 변형 전 그래프(점선)
+    const {dx, dy} = getStage2Shift();
+    drawCurve(set.a, dx, dy, COLOR_PREVIEW, false);    // 실시간 미리보기
+  }
+  else if(currentStage === 3){
+    drawCurve(set.a, 0, 0, COLOR_BASE, true);
+    const {dx, dy} = getStage3Shift();
+    drawCurve(set.a, dx, dy, COLOR_PREVIEW, false);
+  }
+}
+
+/* =========================================================================
+   1단계 : 좌표평면 터치(점 선택) 처리
+   ========================================================================= */
+function handleCanvasPointerDown(e){
+  if(currentStage !== 1) return; // 1단계에서만 점 선택 가능
+  e.preventDefault();
+  const rect = canvas.getBoundingClientRect();
+  const clientX = (e.touches ? e.touches[0].clientX : e.clientX);
+  const clientY = (e.touches ? e.touches[0].clientY : e.clientY);
+  const px = clientX - rect.left;
+  const py = clientY - rect.top;
+  const { x, y } = pxToSnappedMath(px, py);
+
+  const idx = selectedPoints.findIndex(p => p.x === x && p.y === y);
+  if(idx >= 0){
+    selectedPoints.splice(idx, 1); // 이미 선택된 점이면 선택 해제(토글)
+  } else {
+    if(selectedPoints.length < 12) selectedPoints.push({x, y});
+  }
+  renderStage();
+}
+
+/* =========================================================================
+   2/3단계 : 입력값으로부터 이동량(dx, dy) 계산
+   ========================================================================= */
+function getStage2Shift(){
+  const set = sets[currentSetIndex];
+  let dx = 0, dy = 0;
+  if(set.type2 === "h"){
+    const dir = document.querySelector('input[name=dirH]:checked');
+    const amt = parseInt(document.getElementById("amountH").value) || 0;
+    if(dir) dx = (dir.value === "우") ? amt : -amt;
+  } else {
+    const dir = document.querySelector('input[name=dirV]:checked');
+    const amt = parseInt(document.getElementById("amountV").value) || 0;
+    if(dir) dy = (dir.value === "상") ? amt : -amt;
+  }
+  return { dx, dy };
+}
+
+function getStage3Shift(){
+  const dirX = document.querySelector('input[name=dirX]:checked');
+  const amtX = parseInt(document.getElementById("amountX").value) || 0;
+  const dx = dirX ? (dirX.value === "우" ? amtX : -amtX) : 0;
+
+  const dirY = document.querySelector('input[name=dirY]:checked');
+  const amtY = parseInt(document.getElementById("amountY").value) || 0;
+  const dy = dirY ? (dirY.value === "상" ? amtY : -amtY) : 0;
+
+  return { dx, dy };
+}
+
+/* =========================================================================
+   채점 함수 (각 단계 독립 판정)
+   ========================================================================= */
+
+// 1단계 : y = a x^2 그래프 형태 (꼭짓점, 대칭성, 개구방향/모양) 판정
+function checkStage1(){
+  const a = sets[currentSetIndex].a;
+  if(selectedPoints.length < 3) return false;
+  const hasVertex = selectedPoints.some(p => p.x === 0 && p.y === 0);
+  if(!hasVertex) return false;
+  // 모든 선택 점이 실제로 y = a*x^2 위에 있어야 함 (개구방향과 모양을 함께 검증)
+  for(const p of selectedPoints){
+    if(p.y !== a * p.x * p.x) return false;
+  }
+  // 대칭성 : x!=0인 점은 반드시 짝(-x, 같은 y)이 함께 선택되어 있어야 함
+  for(const p of selectedPoints){
+    if(p.x === 0) continue;
+    const mirror = selectedPoints.some(q => q.x === -p.x && q.y === p.y);
+    if(!mirror) return false;
+  }
+  return true;
+}
+
+// 2단계 : 이동 방향과 이동량 판정
+function checkStage2(){
+  const set = sets[currentSetIndex];
+  if(set.type2 === "h"){
+    const dir = document.querySelector('input[name=dirH]:checked');
+    const amt = parseInt(document.getElementById("amountH").value) || 0;
+    const expected = set.p;
+    if(expected === 0) return amt === 0;
+    if(!dir) return false;
+    const dx = (dir.value === "우") ? amt : -amt;
+    return dx === expected;
+  } else {
+    const dir = document.querySelector('input[name=dirV]:checked');
+    const amt = parseInt(document.getElementById("amountV").value) || 0;
+    const expected = set.q;
+    if(expected === 0) return amt === 0;
+    if(!dir) return false;
+    const dy = (dir.value === "상") ? amt : -amt;
+    return dy === expected;
+  }
+}
+
+// 3단계 : 최종 꼭짓점(p,q)과 그래프 형태 판정
+function checkStage3(){
+  const set = sets[currentSetIndex];
+  const dirX = document.querySelector('input[name=dirX]:checked');
+  const amtX = parseInt(document.getElementById("amountX").value) || 0;
+  const dirY = document.querySelector('input[name=dirY]:checked');
+  const amtY = parseInt(document.getElementById("amountY").value) || 0;
+
+  let okX;
+  if(set.p === 0){ okX = (amtX === 0); }
+  else { if(!dirX) return false; const dx = (dirX.value === "우") ? amtX : -amtX; okX = (dx === set.p); }
+
+  let okY;
+  if(set.q === 0){ okY = (amtY === 0); }
+  else { if(!dirY) return false; const dy = (dirY.value === "상") ? amtY : -amtY; okY = (dy === set.q); }
+
+  return okX && okY;
+}
+
+/* =========================================================================
+   정답/학생답 텍스트 생성 (오답노트용)
+   ========================================================================= */
+function currentFormulaText(){
+  const set = sets[currentSetIndex];
+  if(currentStage === 1) return formatQuadratic(set.a, 0, 0, false, false);
+  if(currentStage === 2){
+    return set.type2 === "h"
+      ? formatQuadratic(set.a, set.p, 0, true, false)
+      : formatQuadratic(set.a, 0, set.q, false, true);
+  }
+  return formatQuadratic(set.a, set.p, set.q, true, true);
+}
+
+function currentAnswerText(){
+  const set = sets[currentSetIndex];
+  if(currentStage === 1){
+    if(selectedPoints.length === 0) return "선택한 점 없음";
+    return "선택한 점: " + selectedPoints.map(p=>`(${p.x}, ${p.y})`).join(", ");
+  }
+  if(currentStage === 2){
+    if(set.type2 === "h"){
+      const dir = document.querySelector('input[name=dirH]:checked');
+      const amt = document.getElementById("amountH").value || "0";
+      return `x축 방향: ${dir ? dir.value : "선택 안 함"}, 이동량: ${amt}칸`;
+    } else {
+      const dir = document.querySelector('input[name=dirV]:checked');
+      const amt = document.getElementById("amountV").value || "0";
+      return `y축 방향: ${dir ? dir.value : "선택 안 함"}, 이동량: ${amt}칸`;
+    }
+  }
+  const dirX = document.querySelector('input[name=dirX]:checked');
+  const amtX = document.getElementById("amountX").value || "0";
+  const dirY = document.querySelector('input[name=dirY]:checked');
+  const amtY = document.getElementById("amountY").value || "0";
+  return `x축: ${dirX ? dirX.value : "선택 안 함"} ${amtX}칸, y축: ${dirY ? dirY.value : "선택 안 함"} ${amtY}칸`;
+}
+
+function correctAnswerText(){
+  const set = sets[currentSetIndex];
+  if(currentStage === 1){
+    return `정답: y = ${set.a}x² (꼭짓점 원점(0,0), y축 대칭, ${set.a>0 ? "위로" : "아래로"} 열린 포물선)`;
+  }
+  if(currentStage === 2){
+    if(set.type2 === "h"){
+      return set.p === 0 ? "정답: 이동 없음 (그대로)" : `정답: x축 방향으로 ${set.p>0?"오른쪽":"왼쪽"}으로 ${Math.abs(set.p)}칸 이동`;
+    } else {
+      return set.q === 0 ? "정답: 이동 없음 (그대로)" : `정답: y축 방향으로 ${set.q>0?"위":"아래"}로 ${Math.abs(set.q)}칸 이동`;
+    }
+  }
+  const xText = set.p === 0 ? "x축 이동 없음" : `x축 ${set.p>0?"오른쪽":"왼쪽"}으로 ${Math.abs(set.p)}칸`;
+  const yText = set.q === 0 ? "y축 이동 없음" : `y축 ${set.q>0?"위":"아래"}로 ${Math.abs(set.q)}칸`;
+  return `정답: ${xText}, ${yText} (최종 꼭짓점 (${set.p}, ${set.q}))`;
+}
+
+/* =========================================================================
+   정답 공개(오답 2회차) - 정답 그래프를 그리고 이미지로 캡처
+   ========================================================================= */
+function revealCorrectAnswer(){
+  // 학생의 최종 시도 상태를 먼저 캡처
+  const studentImg = canvas.toDataURL();
+
+  // 정답 그래프를 새로 그려서 캡처
+  clearCanvas();
+  drawGrid();
+  const set = sets[currentSetIndex];
+  if(currentStage === 1){
+    drawCurve(set.a, 0, 0, COLOR_CORRECT, false);
+    drawPoint(0, 0, COLOR_CORRECT);
+  } else if(currentStage === 2){
+    drawCurve(set.a, 0, 0, COLOR_BASE, true);
+    const dx = set.type2 === "h" ? set.p : 0;
+    const dy = set.type2 === "v" ? set.q : 0;
+    drawCurve(set.a, dx, dy, COLOR_CORRECT, false);
+  } else {
+    drawCurve(set.a, 0, 0, COLOR_BASE, true);
+    drawCurve(set.a, set.p, set.q, COLOR_CORRECT, false);
+  }
+  const correctImg = canvas.toDataURL();
+  return { studentImg, correctImg };
+}
+
+/* =========================================================================
+   화면 전환 및 진행 흐름 제어
+   ========================================================================= */
+function switchScreen(name){
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById("screen-" + name).classList.add("active");
+}
+
+function startQuiz(){
+  const nameVal = document.getElementById("input-name").value.trim();
+  const sidVal = document.getElementById("input-sid").value.trim();
+  const errBox = document.getElementById("start-error");
+  if(!nameVal || !sidVal){
+    errBox.textContent = "이름과 학번을 모두 입력해주세요.";
+    return;
+  }
+  errBox.textContent = "";
+  studentName = nameVal;
+  studentId = sidVal;
+
+  generateSets();
+  currentSetIndex = 0;
+  currentStage = 1;
+  attempt = 1;
+  results = [];
+  correctCount = 0;
+  completedCount = 0;
+
+  document.getElementById("qh-student").textContent = `이름: ${studentName} / 학번: ${studentId}`;
+
+  switchScreen("quiz");
+
+  // canvas / ctx 초기화 (최초 1회)
+  canvas = document.getElementById("graphCanvas");
+  ctx = canvas.getContext("2d");
+  canvas.addEventListener("pointerdown", handleCanvasPointerDown);
+  setupCanvas();
+
+  loadStageUI();
+}
+
+/* 현재 세트/단계에 맞게 좌측 패널과 캔버스를 구성 */
+function loadStageUI(){
+  const set = sets[currentSetIndex];
+
+  // 헤더 갱신
+  document.getElementById("qh-set").textContent = `세트 ${currentSetIndex+1}/10`;
+  document.getElementById("qh-stage").textContent = `단계 ${currentStage}/3`;
+  updateHeaderScore();
+
+  // 단계 표시 및 수식
+  document.getElementById("stage-label").textContent = `${currentStage}단계`;
+  document.getElementById("formula-display").textContent = currentFormulaText();
+
+  // 안내문
+  const instructions = {
+    1: "제시된 식 y=ax² 의 그래프가 되도록, 좌표평면 위의 점들을 터치하여 선택하세요. 꼭짓점과 대칭인 점들을 잘 골라보세요.",
+    2: "기존 그래프를 어느 방향으로, 몇 칸 이동해야 하는지 선택하고 입력하세요. 입력하면 그래프가 실시간으로 이동합니다. 완료되면 [적용]을 눌러 제출하세요.",
+    3: "x축, y축 방향의 이동 방향과 이동량을 모두 입력하세요. 미리보기를 확인한 뒤 [적용]을 누르고, 최종 그래프가 맞으면 [완성]을 눌러 제출하세요."
+  };
+  document.getElementById("instruction-text").textContent = instructions[currentStage];
+
+  // 컨트롤 패널 표시/숨김
+  document.getElementById("stage1-controls").style.display = (currentStage===1) ? "flex" : "none";
+  document.getElementById("stage2-controls").style.display = (currentStage===2) ? "block" : "none";
+  document.getElementById("stage3-controls").style.display = (currentStage===3) ? "block" : "none";
+
+  if(currentStage === 2){
+    document.getElementById("stage2-h").style.display = (set.type2==="h") ? "block" : "none";
+    document.getElementById("stage2-v").style.display = (set.type2==="v") ? "block" : "none";
+  }
+
+  // 입력값 초기화
+  selectedPoints = [];
+  attempt = 1;
+  stage3Applied = false;
+  document.querySelectorAll('input[type=radio]').forEach(r => r.checked = false);
+  document.querySelectorAll('input[type=number]').forEach(n => n.value = "");
+  document.getElementById("btn-complete-stage3").disabled = true;
+
+  // 피드백/버튼 초기화
+  hideFeedback();
+  document.getElementById("flow-buttons").style.display = "none";
+  document.getElementById("btn-retry").style.display = "none";
+  document.getElementById("btn-next").style.display = "none";
+  setControlsEnabled(true);
+
+  renderStage();
+}
+
+function updateHeaderScore(){
+  const liveScore = completedCount > 0 ? Math.round((correctCount/30)*100) : 0;
+  document.getElementById("qh-score").textContent = `현재 점수 ${liveScore}점`;
+  document.getElementById("qh-correct").textContent = `정답 ${correctCount}/30`;
+  document.getElementById("progress-inner").style.width = `${(completedCount/30)*100}%`;
+}
+
+function showFeedback(isCorrect, msg){
+  const box = document.getElementById("feedback-box");
+  box.classList.remove("correct","wrong");
+  box.classList.add("show", isCorrect ? "correct" : "wrong");
+  document.getElementById("feedback-icon").textContent = isCorrect ? "✅" : "❌";
+  document.getElementById("feedback-msg").textContent = msg;
+}
+function hideFeedback(){
+  const box = document.getElementById("feedback-box");
+  box.classList.remove("show","correct","wrong");
+}
+
+// 컨트롤(버튼/입력) 잠금/해제 - 채점 후 조작 방지용
+function setControlsEnabled(enabled){
+  document.querySelectorAll("#stage1-controls button, #stage2-controls input, #stage2-controls button, #stage3-controls input, #stage3-controls button")
+    .forEach(el => { el.disabled = !enabled; });
+  if(currentStage === 3 && enabled){
+    document.getElementById("btn-complete-stage3").disabled = !stage3Applied;
+  }
+}
+
+/* 단계 제출 처리 공통 함수 */
+function handleStageSubmit(isCorrectFn){
+  const correct = isCorrectFn();
+  if(correct){
+    finalizeStage(true);
+  } else {
+    if(attempt === 1){
+      attempt = 2;
+      showFeedback(false, "아쉬워요! 다시 한 번 확인하고 도전해보세요. (시도 2/2)");
+      document.getElementById("flow-buttons").style.display = "flex";
+      document.getElementById("btn-retry").style.display = "inline-block";
+      document.getElementById("btn-next").style.display = "none";
+      setControlsEnabled(false);
+    } else {
+      finalizeStage(false);
+    }
+  }
+}
+
+function finalizeStage(isCorrect){
+  let images = null;
+  if(!isCorrect){
+    images = revealCorrectAnswer();
+  }
+  const record = {
+    setIndex: currentSetIndex,
+    stage: currentStage,
+    correct: isCorrect,
+    formula: currentFormulaText(),
+    studentAnswer: currentAnswerText(),
+    correctAnswer: correctAnswerText(),
+    images: images
+  };
+  results.push(record);
+  if(isCorrect) correctCount++;
+  completedCount++;
+  updateHeaderScore();
+
+  showFeedback(isCorrect,
+    isCorrect ? "정답입니다! 아주 잘했어요 👍" : "정답 그래프와 이동 방법을 확인해보세요.");
+  document.getElementById("flow-buttons").style.display = "flex";
+  document.getElementById("btn-retry").style.display = "none";
+  document.getElementById("btn-next").style.display = "inline-block";
+  setControlsEnabled(false);
+}
+
+/* "다시 시도" 버튼 : 현재 단계 입력만 초기화하고 재시도 */
+function retryStage(){
+  selectedPoints = [];
+  document.querySelectorAll('input[type=radio]').forEach(r => r.checked = false);
+  document.querySelectorAll('input[type=number]').forEach(n => n.value = "");
+  stage3Applied = false;
+  document.getElementById("btn-complete-stage3").disabled = true;
+  hideFeedback();
+  document.getElementById("flow-buttons").style.display = "none";
+  setControlsEnabled(true);
+  renderStage();
+}
+
+/* "다음" 버튼 : 다음 단계 / 다음 세트 / 결과화면으로 진행 */
+function advanceStage(){
+  if(currentStage < 3){
+    currentStage++;
+  } else {
+    if(currentSetIndex < 9){
+      currentSetIndex++;
+      currentStage = 1;
+    } else {
+      showResultScreen();
+      return;
+    }
+  }
+  loadStageUI();
+}
+
+/* =========================================================================
+   결과 화면 구성
+   ========================================================================= */
+function showResultScreen(){
+  switchScreen("result");
+
+  const totalScore = Math.round((correctCount/30)*100);
+  document.getElementById("result-student").textContent = `이름: ${studentName}  /  학번: ${studentId}`;
+  document.getElementById("res-score").textContent = `${totalScore}점`;
+  document.getElementById("res-correct").textContent = `${correctCount}/30`;
+
+  // 세트별 표
+  const tbody = document.getElementById("set-table-body");
+  tbody.innerHTML = "";
+  let perfectSets = 0;
+  for(let s = 0; s < 10; s++){
+    const set = sets[s];
+    const stageRecords = results.filter(r => r.setIndex === s).sort((a,b)=>a.stage-b.stage);
+    const marks = [1,2,3].map(st => {
+      const rec = stageRecords.find(r => r.stage === st);
+      return rec ? (rec.correct ? '<span class="o-mark">O</span>' : '<span class="x-mark">X</span>') : "-";
+    });
+    if(stageRecords.length === 3 && stageRecords.every(r=>r.correct)) perfectSets++;
+
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${s+1}</td>
+      <td>${formatQuadratic(set.a, set.p, set.q, true, true)}</td>
+      <td>${marks[0]}</td><td>${marks[1]}</td><td>${marks[2]}</td>
+    `;
+    tbody.appendChild(tr);
+  }
+  document.getElementById("res-sets").textContent = `${perfectSets}/10`;
+
+  // 오답노트
+  const notebookBody = document.getElementById("notebook-body");
+  notebookBody.innerHTML = "";
+  const wrongList = results.filter(r => !r.correct);
+  if(wrongList.length === 0){
+    notebookBody.innerHTML = '<p style="text-align:center;color:var(--green);font-weight:700;">오답 없이 모두 맞혔어요! 정말 대단해요 🎉</p>';
+  } else {
+    wrongList.forEach(rec => {
+      const card = document.createElement("div");
+      card.className = "note-card";
+      card.innerHTML = `
+        <h3>세트 ${rec.setIndex+1} - ${rec.stage}단계</h3>
+        <div class="note-grid">
+          <div class="note-text">
+            <div><b>문제 식:</b> ${rec.formula}</div>
+            <div><b>내 답:</b> ${rec.studentAnswer}</div>
+            <div><b>${rec.correctAnswer}</b></div>
+          </div>
+          <div class="note-images">
+            <figure><img src="${rec.images.studentImg}"><figcaption>내가 그린 그래프</figcaption></figure>
+            <figure><img src="${rec.images.correctImg}"><figcaption>정답 그래프</figcaption></figure>
+          </div>
+        </div>
+      `;
+      notebookBody.appendChild(card);
+    });
+  }
+}
+
+/* =========================================================================
+   이벤트 리스너 연결
+   ========================================================================= */
+document.getElementById("btn-start").addEventListener("click", startQuiz);
+
+document.getElementById("btn-clear-points").addEventListener("click", () => {
+  selectedPoints = [];
+  renderStage();
+});
+document.getElementById("btn-check-stage1").addEventListener("click", () => handleStageSubmit(checkStage1));
+
+document.getElementById("btn-apply-stage2").addEventListener("click", () => handleStageSubmit(checkStage2));
+
+document.getElementById("btn-apply-stage3").addEventListener("click", () => {
+  stage3Applied = true;
+  document.getElementById("btn-complete-stage3").disabled = false;
+  showFeedback(true, "이동이 적용되었습니다. 미리보기를 확인한 뒤 완성을 눌러주세요.");
+  setTimeout(hideFeedback, 1600);
+});
+document.getElementById("btn-complete-stage3").addEventListener("click", () => {
+  if(!stage3Applied) return;
+  handleStageSubmit(checkStage3);
+});
+
+document.getElementById("btn-retry").addEventListener("click", retryStage);
+document.getElementById("btn-next").addEventListener("click", advanceStage);
+
+document.getElementById("btn-print").addEventListener("click", () => window.print());
+document.getElementById("btn-restart").addEventListener("click", () => window.location.reload());
+
+// 2/3단계 입력값이 바뀔 때마다 실시간 미리보기 갱신
+["amountH","amountV","amountX","amountY"].forEach(id => {
+  document.getElementById(id).addEventListener("input", () => {
+    if(currentStage === 3) stage3Applied = false, document.getElementById("btn-complete-stage3").disabled = true;
+    renderStage();
+  });
+});
+document.querySelectorAll('input[type=radio]').forEach(r => {
+  r.addEventListener("change", () => {
+    if(currentStage === 3) stage3Applied = false, document.getElementById("btn-complete-stage3").disabled = true;
+    renderStage();
+  });
+});
+
+// 창 크기가 바뀌면(회전 등) 캔버스도 다시 계산
+window.addEventListener("resize", () => { if(ctx) setupCanvas(); });
+</script>
+</body>
+</html>
